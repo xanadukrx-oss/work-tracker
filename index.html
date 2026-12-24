@@ -1,0 +1,1139 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>연차·입고 알림 보드</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#111214">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+:root {
+  --ground: #F6F7F9;
+  --card: #FFFFFF;
+  --fill: #F1F3F5;
+  --text: #111214;
+  --quiet: #636871;
+  --faint: #9096A0;
+  --key: #111214;
+  --on-key: #FFFFFF;
+  --red: #D93025;
+  --amber: #B26A00;
+  --green: #1E7E45;
+  --blue: #1D5BD6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #101114;
+    --card: #1B1D22;
+    --fill: rgb(255 255 255 / .08);
+    --text: #F4F5F7;
+    --quiet: #B4B8C2;
+    --faint: #7E8490;
+    --key: #F4F5F7;
+    --on-key: #111214;
+    --red: #FF6B61;
+    --amber: #FFB74D;
+    --green: #58D68D;
+    --blue: #78A9FF;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: Pretendard, system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+.glyph {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wrap {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 16px 16px calc(36px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+@media (min-width: 720px) {
+  .wrap { padding: 24px 24px calc(44px + env(safe-area-inset-bottom)); gap: 16px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+}
+.card {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 18px;
+  min-width: 0;
+}
+.hero {
+  background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 55%, #0F2942 100%);
+  color: #FFFFFF;
+  overflow: hidden;
+  padding: 20px;
+}
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.hero-sub {
+  font-size: 13px;
+  color: rgb(255 255 255 / .76);
+  margin-bottom: 6px;
+}
+.hero-title {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.hero-right { text-align: right; flex: none; }
+.hero-num {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.hero-num small {
+  font-size: 14px;
+  font-weight: 500;
+  color: rgb(255 255 255 / .72);
+  margin-left: 2px;
+}
+.hero-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+.h-chip {
+  background: rgb(255 255 255 / .14);
+  border-radius: 12px;
+  padding: 9px 10px;
+}
+.h-chip .k { font-size: 11px; color: rgb(255 255 255 / .74); }
+.h-chip .v { font-size: 15px; font-weight: 700; margin-top: 2px; }
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  background: var(--card);
+  padding: 5px;
+  border-radius: 999px;
+}
+.tab-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--quiet);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 44px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.tab-btn:active { transform: scale(.97); }
+.tab-btn[aria-selected="true"] {
+  background: var(--key);
+  color: var(--on-key);
+}
+.panel { display: none; flex-direction: column; gap: 14px; }
+.panel.active { display: flex; }
+.sec-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.sec-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.sec-note { font-size: 12px; color: var(--quiet); }
+.form-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+label.fld {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--quiet);
+}
+input, select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  padding: 0 12px;
+  outline: none;
+}
+input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 2px var(--key); }
+textarea {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 120px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 12px;
+  outline: none;
+  resize: vertical;
+}
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.filter-chip {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--quiet);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.filter-chip[aria-pressed="true"] {
+  background: var(--key);
+  color: var(--on-key);
+}
+.parsed-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.parsed-row {
+  background: var(--fill);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.parsed-row .p-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+.tag.vendor { color: var(--text); background: var(--card); }
+.tag.chg { color: var(--amber); background: rgb(178 106 0 / .14); }
+.btn-primary {
+  appearance: none;
+  border: 0;
+  background: var(--key);
+  color: var(--on-key);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 46px;
+  border-radius: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform 120ms ease-out;
+}
+.btn-primary:active { transform: scale(.97); }
+.preview-note {
+  font-size: 12px;
+  color: var(--quiet);
+  background: var(--fill);
+  padding: 10px 12px;
+  border-radius: 12px;
+  line-height: 1.45;
+}
+.item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px;
+  background: var(--fill);
+  border-radius: 14px;
+  transition: opacity 150ms ease-out;
+}
+.item.done { opacity: .52; }
+.chk {
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  flex: none;
+  border-radius: 999px;
+  border: 1.5px solid var(--quiet);
+  background: transparent;
+  display: grid;
+  place-items: center;
+  color: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+.item.done .chk {
+  background: var(--key);
+  border-color: var(--key);
+  color: var(--on-key);
+}
+.item-body { flex: 1; min-width: 0; cursor: pointer; }
+.item-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.tag.leave { color: var(--blue); background: rgb(29 91 214 / .12); }
+.tag.order { color: var(--green); background: rgb(30 126 69 / .12); }
+.tag.alert-today { color: var(--red); background: rgb(217 48 37 / .12); }
+.tag.alert-soon { color: var(--amber); background: rgb(178 106 0 / .12); }
+.item-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+.item.done .item-title { text-decoration: line-through; }
+.item-meta {
+  font-size: 12px;
+  color: var(--quiet);
+  margin-top: 4px;
+  line-height: 1.45;
+}
+.item-notify {
+  font-size: 12px;
+  font-weight: 600;
+  margin-top: 4px;
+  color: var(--text);
+}
+.del-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--faint);
+  min-width: 38px;
+  min-height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  cursor: pointer;
+  flex: none;
+}
+.del-btn:active { transform: scale(.92); }
+.empty {
+  text-align: center;
+  padding: 26px 12px;
+  font-size: 14px;
+  color: var(--quiet);
+  line-height: 1.5;
+}
+.hol-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hol-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--fill);
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.hol-chip button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--quiet);
+  cursor: pointer;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1;
+}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="glyph-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="glyph-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></symbol>
+  <symbol id="glyph-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+</svg>
+<div class="wrap">
+
+  <section class="card hero">
+    <div class="hero-top">
+      <div>
+        <div class="hero-sub">주말·빨간날 제외 · 매일 11:00 · 15:00</div>
+        <h1 class="hero-title">연차·입고 알림 보드</h1>
+      </div>
+      <div class="hero-right">
+        <div class="hero-num"><span id="today-alert-count">0</span><small>건</small></div>
+        <div class="hero-sub" style="margin:2px 0 0">오늘 알림 대상</div>
+      </div>
+    </div>
+    <div class="hero-meta">
+      <div class="h-chip">
+        <div class="k">예정 연차</div>
+        <div class="v"><span id="stat-leave">0</span>건</div>
+      </div>
+      <div class="h-chip">
+        <div class="k">예정 입고</div>
+        <div class="v"><span id="stat-order">0</span>건</div>
+      </div>
+      <div class="h-chip">
+        <div class="k">알림 기준</div>
+        <div class="v">직전 영업일</div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="업무 메뉴">
+    <button class="tab-btn" role="tab" id="tab-home" aria-selected="true" data-tab="home">알림</button>
+    <button class="tab-btn" role="tab" id="tab-leave" aria-selected="false" data-tab="leave">연차</button>
+    <button class="tab-btn" role="tab" id="tab-order" aria-selected="false" data-tab="order">입고</button>
+    <button class="tab-btn" role="tab" id="tab-holiday" aria-selected="false" data-tab="holiday">휴무일</button>
+  </nav>
+
+  <!-- HOME / ALERTS -->
+  <section class="panel active" id="panel-home" role="tabpanel" aria-labelledby="tab-home">
+    <div class="card">
+      <div class="sec-head">
+        <h2 class="sec-title">오늘 알림 (11:00 · 15:00 발송 대상)</h2>
+        <span class="sec-note" id="today-str"></span>
+      </div>
+      <div class="item-list" id="today-list"></div>
+    </div>
+    <div class="card">
+      <div class="sec-head">
+        <h2 class="sec-title">다가오는 일정</h2>
+        <span class="sec-note">알림일 빠른 순</span>
+      </div>
+      <div class="item-list" id="upcoming-list"></div>
+    </div>
+  </section>
+
+  <!-- LEAVE -->
+  <section class="panel" id="panel-leave" role="tabpanel" aria-labelledby="tab-leave">
+    <div class="card">
+      <div class="sec-head">
+        <h2 class="sec-title">직원 연차 등록</h2>
+        <span class="sec-note">직전 영업일 자동 계산</span>
+      </div>
+      <form class="form-grid" id="leave-form">
+        <div class="row-2">
+          <label class="fld">직원 이름
+            <input id="lv-name" type="text" placeholder="예: 김민수" maxlength="20" required>
+          </label>
+          <label class="fld">구분
+            <select id="lv-type">
+              <option value="연차">연차</option>
+              <option value="오전반차">오전반차</option>
+              <option value="오후반차">오후반차</option>
+              <option value="병가">병가</option>
+              <option value="경조사">경조사</option>
+            </select>
+          </label>
+        </div>
+        <div class="row-2">
+          <label class="fld">연차 사용일
+            <input id="lv-date" type="date" required>
+          </label>
+          <label class="fld">메모 (선택)
+            <input id="lv-note" type="text" placeholder="예: 대타 필요" maxlength="40">
+          </label>
+        </div>
+        <div class="preview-note" id="lv-preview">사용일을 고르면 알림 예정일(빨간날 제외 직전 영업일)이 바로 표시돼요.</div>
+        <button class="btn-primary" type="submit">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>연차 추가
+        </button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <h2 class="sec-title">등록된 연차 목록</h2>
+        <span class="sec-note">누르면 완료 처리</span>
+      </div>
+      <div class="item-list" id="leave-list"></div>
+    </div>
+  </section>
+
+  <!-- ORDER -->
+  <section class="panel" id="panel-order" role="tabpanel" aria-labelledby="tab-order">
+    <div class="card">
+      <div class="sec-head">
+        <h2 class="sec-title">발주 문구 붙여넣기 (자동 등록)</h2>
+        <span class="sec-note">업체명·날짜·변경 자동 인식</span>
+      </div>
+      <div class="form-grid">
+        <label class="fld">기준 연·월 ("17일착" 같은 일자 해석 기준)
+          <input id="paste-ym" type="month">
+        </label>
+        <textarea id="paste-box" placeholder="예)&#10;박스 발주&#10;1. 프린트 박스&#10;17일착&#10;57번 체리세제 리필 480매&#10;&#10;1.신안 포장&#10;22일착&#10;034-1오리지널 세제-리필 6400매&#10;&#10;입고일 및 수량 변경&#10;24일착 -> 28일착 변경&#10;골드럽 리프레쉬 섬유탈취제 로즈핑크 500ml 3입 3400매"></textarea>
+        <div class="row-2">
+          <button class="btn-primary" id="paste-parse-btn" type="button">분석 미리보기</button>
+          <button class="btn-primary" id="paste-save-btn" type="button" style="display:none;background:var(--green);color:#fff">전체 일괄 등록</button>
+        </div>
+        <div id="paste-preview" class="parsed-preview"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <h2 class="sec-title">입고 단건 직접 등록</h2>
+        <span class="sec-note">입고 전날 11시·15시 알림</span>
+      </div>
+      <form class="form-grid" id="order-form">
+        <div class="row-2">
+          <label class="fld">제품명·수량
+            <input id="od-item" type="text" placeholder="예: 57번 체리세제 리필 480매" maxlength="80" required>
+          </label>
+          <label class="fld">업체명 (선택)
+            <input id="od-vendor" type="text" placeholder="예: 프린트 박스" maxlength="30">
+          </label>
+        </div>
+        <div class="row-2">
+          <label class="fld">입고 예정일
+            <input id="od-date" type="date" required>
+          </label>
+          <label class="fld">메모 (선택)
+            <input id="od-note" type="text" placeholder="예: 검수 확인" maxlength="40">
+          </label>
+        </div>
+        <div class="preview-note" id="od-preview">입고일을 고르면 알림 예정일(하루 전, 휴무일이면 직전 영업일)이 바로 표시돼요.</div>
+        <button class="btn-primary" type="submit">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>입고 일정 추가
+        </button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <h2 class="sec-title">등록된 입고 목록</h2>
+        <span class="sec-note">누르면 완료 처리</span>
+      </div>
+      <div class="filter-row" id="vendor-filter"></div>
+      <div class="item-list" id="order-list"></div>
+    </div>
+  </section>
+
+  <!-- HOLIDAYS -->
+  <section class="panel" id="panel-holiday" role="tabpanel" aria-labelledby="tab-holiday">
+    <div class="card">
+      <div class="sec-head">
+        <h2 class="sec-title">회사 자체 휴무일 추가</h2>
+        <span class="sec-note">창립기념일·여름휴가 등</span>
+      </div>
+      <form class="form-grid" id="hol-form">
+        <div class="row-2">
+          <label class="fld">쉬는 날짜
+            <input id="hol-date" type="date" required>
+          </label>
+          <button class="btn-primary" type="submit" style="margin-top:20px">휴무일 추가</button>
+        </div>
+      </form>
+      <div style="margin-top:12px" class="hol-chips" id="custom-hol-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <h2 class="sec-title">자동 제외되는 공휴일 (2026~2027)</h2>
+        <span class="sec-note">토·일요일 기본 포함</span>
+      </div>
+      <div class="hol-chips" id="kr-hol-list"></div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  // 2026~2027 한국 법정 공휴일 및 대체공휴일
+  const KR_HOLIDAYS = {
+    "2026-01-01": "신정",
+    "2026-02-16": "설날 연휴",
+    "2026-02-17": "설날",
+    "2026-02-18": "설날 연휴",
+    "2026-03-01": "삼일절",
+    "2026-03-02": "삼일절 대체공휴일",
+    "2026-05-05": "어린이날",
+    "2026-05-24": "부처님오신날",
+    "2026-05-25": "부처님오신날 대체공휴일",
+    "2026-06-03": "지방선거일",
+    "2026-06-06": "현충일",
+    "2026-08-15": "광복절",
+    "2026-08-17": "광복절 대체공휴일",
+    "2026-09-24": "추석 연휴",
+    "2026-09-25": "추석",
+    "2026-09-26": "추석 연휴",
+    "2026-10-03": "개천절",
+    "2026-10-05": "개천절 대체공휴일",
+    "2026-10-09": "한글날",
+    "2026-12-25": "성탄절",
+    "2027-01-01": "신정",
+    "2027-02-06": "설날 연휴",
+    "2027-02-07": "설날",
+    "2027-02-08": "설날 연휴",
+    "2027-02-09": "설날 대체공휴일",
+    "2027-03-01": "삼일절",
+    "2027-05-05": "어린이날",
+    "2027-05-13": "부처님오신날",
+    "2027-06-06": "현충일",
+    "2027-08-15": "광복절",
+    "2027-08-16": "광복절 대체공휴일",
+    "2027-09-14": "추석 연휴",
+    "2027-09-15": "추석",
+    "2027-09-16": "추석 연휴",
+    "2027-10-03": "개천절",
+    "2027-10-04": "개천절 대체공휴일",
+    "2027-10-09": "한글날",
+    "2027-10-11": "한글날 대체공휴일",
+    "2027-12-25": "성탄절",
+    "2027-12-27": "성탄절 대체공휴일"
+  };
+
+  const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+  const getStore = (k, d) => {
+    try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; }
+  };
+  const setStore = (k, v) => {
+    try { localStorage.setItem(k, v); } catch {}
+  };
+  const delStore = (k) => {
+    try { localStorage.removeItem(k); } catch {}
+  };
+
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function toStr(dt) { return dt.getFullYear() + "-" + pad(dt.getMonth() + 1) + "-" + pad(dt.getDate()); }
+  function parseDate(s) {
+    const [y, m, d] = s.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+  function fmtKr(s) {
+    if (!s) return "";
+    const dt = parseDate(s);
+    return `${dt.getMonth() + 1}/${dt.getDate()}(${WEEKDAYS[dt.getDay()]})`;
+  }
+  function todayStr() {
+    const now = new Date();
+    return toStr(now);
+  }
+  function getCustomHolidays() {
+    try { return JSON.parse(getStore("custom_holidays", "[]")); } catch { return []; }
+  }
+  function isOffDay(s) {
+    const dt = parseDate(s);
+    const dow = dt.getDay();
+    if (dow === 0 || dow === 6) return true;
+    if (KR_HOLIDAYS[s]) return true;
+    if (getCustomHolidays().includes(s)) return true;
+    return false;
+  }
+  function prevBusinessDay(dateStr) {
+    const dt = parseDate(dateStr);
+    dt.setDate(dt.getDate() - 1);
+    let guard = 0;
+    while (isOffDay(toStr(dt)) && guard < 30) {
+      dt.setDate(dt.getDate() - 1);
+      guard++;
+    }
+    return toStr(dt);
+  }
+  function diffDays(fromStr, toStrVal) {
+    const a = parseDate(fromStr);
+    const b = parseDate(toStrVal);
+    return Math.round((b - a) / 86400000);
+  }
+
+  function loadList(idsKey, prefix) {
+    let ids = [];
+    try { ids = JSON.parse(getStore(idsKey, "[]")); } catch { ids = []; }
+    const out = [];
+    ids.forEach(id => {
+      try {
+        const raw = getStore(prefix + id, "");
+        if (raw) {
+          const obj = JSON.parse(raw);
+          if (obj && obj.date) out.push(obj);
+        }
+      } catch {}
+    });
+    return out;
+  }
+  function saveIds(idsKey, ids) {
+    setStore(idsKey, JSON.stringify(ids));
+  }
+  function getIds(idsKey) {
+    try { return JSON.parse(getStore(idsKey, "[]")); } catch { return []; }
+  }
+
+  // Tabs
+  const tabBtns = document.querySelectorAll(".tab-btn");
+  const panels = document.querySelectorAll(".panel");
+  function setTab(name) {
+    tabBtns.forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+    panels.forEach(p => p.classList.toggle("active", p.id === "panel-" + name));
+    try { sessionStorage.setItem("wt_tab", name); } catch {}
+  }
+  tabBtns.forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
+  try {
+    const st = sessionStorage.getItem("wt_tab");
+    if (st && document.getElementById("panel-" + st)) setTab(st);
+  } catch {}
+
+  const checkSvg = '<svg class="glyph" style="width:14px;height:14px" aria-hidden="true"><use href="#glyph-check"></use></svg>';
+  const xSvg = '<svg class="glyph" style="width:16px;height:16px" aria-hidden="true"><use href="#glyph-x"></use></svg>';
+
+  function makeItemEl(kind, obj, today) {
+    const notify = prevBusinessDay(obj.date);
+    const dNotify = diffDays(today, notify);
+    const el = document.createElement("div");
+    el.className = "item" + (obj.done ? " done" : "");
+
+    const chk = document.createElement("button");
+    chk.type = "button";
+    chk.className = "chk";
+    chk.setAttribute("aria-label", obj.done ? "미완료로 되돌리기" : "완료 표시");
+    chk.innerHTML = checkSvg;
+
+    const body = document.createElement("div");
+    body.className = "item-body";
+
+    const isLeave = kind === "leave";
+    const typeLabel = isLeave ? (obj.type || "연차") : "입고";
+    let alertBadge = "";
+    if (!obj.done && dNotify === 0) alertBadge = '<span class="tag alert-today">오늘 11·15시 알림</span>';
+    else if (!obj.done && dNotify > 0 && dNotify <= 3) alertBadge = `<span class="tag alert-soon">알림 D-${dNotify}</span>`;
+    else if (!obj.done && dNotify < 0) alertBadge = '<span class="tag alert-soon">알림일 지남</span>';
+
+    const title = isLeave ? `${obj.name} · ${obj.type || "연차"}` : obj.item;
+    const subParts = [];
+    if (!isLeave && obj.vendor) subParts.push(obj.vendor);
+    subParts.push(`${isLeave ? "사용일" : "입고일"} ${fmtKr(obj.date)}`);
+    if (obj.note) subParts.push(obj.note);
+
+    body.innerHTML = `
+      <div class="item-top">
+        <span class="tag ${isLeave ? "leave" : "order"}">${typeLabel}</span>
+        ${alertBadge}
+      </div>
+      <div class="item-title"></div>
+      <div class="item-meta"></div>
+      <div class="item-notify">알림 예정: ${fmtKr(notify)} 11:00 · 15:00</div>
+    `;
+    body.querySelector(".item-title").textContent = title;
+    body.querySelector(".item-meta").textContent = subParts.join(" · ");
+
+    const toggle = () => {
+      const updated = Object.assign({}, obj, { done: !obj.done });
+      setStore((isLeave ? "leave_" : "order_") + obj.id, JSON.stringify(updated));
+      renderAll();
+    };
+    chk.addEventListener("click", toggle);
+    body.addEventListener("click", toggle);
+
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "del-btn";
+    del.setAttribute("aria-label", "삭제");
+    del.innerHTML = xSvg;
+    del.addEventListener("click", () => {
+      const idsKey = isLeave ? "leave_ids" : "order_ids";
+      const prefix = isLeave ? "leave_" : "order_";
+      delStore(prefix + obj.id);
+      saveIds(idsKey, getIds(idsKey).filter(x => x !== obj.id));
+      renderAll();
+    });
+
+    el.appendChild(chk);
+    el.appendChild(body);
+    el.appendChild(del);
+    return el;
+  }
+
+  function renderAll() {
+    const today = todayStr();
+    document.getElementById("today-str").textContent = fmtKr(today);
+
+    const leaves = loadList("leave_ids", "leave_").map(o => ({ kind: "leave", obj: o, notify: prevBusinessDay(o.date) }));
+    const orders = loadList("order_ids", "order_").map(o => ({ kind: "order", obj: o, notify: prevBusinessDay(o.date) }));
+
+    leaves.sort((a, b) => a.obj.date.localeCompare(b.obj.date));
+    orders.sort((a, b) => a.obj.date.localeCompare(b.obj.date));
+
+    const all = [...leaves, ...orders].sort((a, b) => {
+      if (!!a.obj.done !== !!b.obj.done) return a.obj.done ? 1 : -1;
+      return a.notify.localeCompare(b.notify);
+    });
+
+    const todayAlerts = all.filter(x => !x.obj.done && x.notify === today);
+    const upcoming = all.filter(x => !x.obj.done && x.notify > today);
+
+    document.getElementById("today-alert-count").textContent = todayAlerts.length;
+    document.getElementById("stat-leave").textContent = leaves.filter(x => !x.obj.done).length;
+    document.getElementById("stat-order").textContent = orders.filter(x => !x.obj.done).length;
+
+    const todayList = document.getElementById("today-list");
+    todayList.innerHTML = "";
+    if (!todayAlerts.length) {
+      todayList.innerHTML = '<div class="empty">오늘 오전 11시·오후 3시에 보낼 알림이 없어요.</div>';
+    } else {
+      todayAlerts.forEach(x => todayList.appendChild(makeItemEl(x.kind, x.obj, today)));
+    }
+
+    const upList = document.getElementById("upcoming-list");
+    upList.innerHTML = "";
+    if (!upcoming.length) {
+      upList.innerHTML = '<div class="empty">연차나 입고 탭에서 일정을 등록하면<br>빨간날을 뺀 전날 11:00·15:00에 알려드려요.</div>';
+    } else {
+      upcoming.forEach(x => upList.appendChild(makeItemEl(x.kind, x.obj, today)));
+    }
+
+    const leaveList = document.getElementById("leave-list");
+    leaveList.innerHTML = "";
+    if (!leaves.length) leaveList.innerHTML = '<div class="empty">아직 등록된 연차가 없어요.</div>';
+    else leaves.forEach(x => leaveList.appendChild(makeItemEl("leave", x.obj, today)));
+
+    const orderList = document.getElementById("order-list");
+    const vf = document.getElementById("vendor-filter");
+    const vendors = Array.from(new Set(orders.map(x => (x.obj.vendor || "").trim()).filter(Boolean)));
+    const activeVendor = (sessionStorage.getItem("wt_vendor") || "ALL");
+    const useVendor = (activeVendor === "ALL" || vendors.includes(activeVendor)) ? activeVendor : "ALL";
+    if (vf) {
+      vf.innerHTML = "";
+      if (vendors.length > 0) {
+        ["ALL", ...vendors].forEach(v => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "filter-chip";
+          btn.textContent = v === "ALL" ? "전체 업체" : v;
+          btn.setAttribute("aria-pressed", String(v === useVendor));
+          btn.addEventListener("click", () => {
+            try { sessionStorage.setItem("wt_vendor", v); } catch {}
+            renderAll();
+          });
+          vf.appendChild(btn);
+        });
+      }
+    }
+    const filteredOrders = useVendor === "ALL" ? orders : orders.filter(x => (x.obj.vendor || "").trim() === useVendor);
+    orderList.innerHTML = "";
+    if (!filteredOrders.length) orderList.innerHTML = '<div class="empty">아직 등록된 발주 입고가 없어요.</div>';
+    else filteredOrders.forEach(x => orderList.appendChild(makeItemEl("order", x.obj, today)));
+
+    // Holidays
+    const customBox = document.getElementById("custom-hol-list");
+    customBox.innerHTML = "";
+    const customHols = getCustomHolidays().sort();
+    if (!customHols.length) {
+      customBox.innerHTML = '<span style="font-size:12px;color:var(--quiet)">추가한 자체 휴무일이 없어요.</span>';
+    } else {
+      customHols.forEach(ds => {
+        const chip = document.createElement("span");
+        chip.className = "hol-chip";
+        chip.textContent = fmtKr(ds) + " ";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = "×";
+        btn.setAttribute("aria-label", ds + " 삭제");
+        btn.addEventListener("click", () => {
+          setStore("custom_holidays", JSON.stringify(getCustomHolidays().filter(x => x !== ds)));
+          renderAll();
+        });
+        chip.appendChild(btn);
+        customBox.appendChild(chip);
+      });
+    }
+  }
+
+  // Render static KR holidays list
+  const krBox = document.getElementById("kr-hol-list");
+  Object.keys(KR_HOLIDAYS).sort().forEach(ds => {
+    const chip = document.createElement("span");
+    chip.className = "hol-chip";
+    chip.textContent = `${ds.slice(2).replace(/-/g, ".")} ${KR_HOLIDAYS[ds]}`;
+    krBox.appendChild(chip);
+  });
+
+  // Live preview of notify date
+  document.getElementById("lv-date").addEventListener("input", e => {
+    const v = e.target.value;
+    const p = document.getElementById("lv-preview");
+    if (!v) p.textContent = "사용일을 고르면 알림 예정일(빨간날 제외 직전 영업일)이 바로 표시돼요.";
+    else p.textContent = `→ ${fmtKr(prevBusinessDay(v))} 오전 11:00 · 오후 3:00에 알림 보내드려요!`;
+  });
+  document.getElementById("od-date").addEventListener("input", e => {
+    const v = e.target.value;
+    const p = document.getElementById("od-preview");
+    if (!v) p.textContent = "입고일을 고르면 알림 예정일(하루 전, 휴무일이면 직전 영업일)이 바로 표시돼요.";
+    else p.textContent = `→ ${fmtKr(prevBusinessDay(v))} 오전 11:00 · 오후 3:00에 알림 보내드려요!`;
+  });
+
+  // Forms
+  document.getElementById("leave-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const name = document.getElementById("lv-name").value.trim();
+    const type = document.getElementById("lv-type").value;
+    const date = document.getElementById("lv-date").value;
+    const note = document.getElementById("lv-note").value.trim();
+    if (!name || !date) return;
+    const id = "lv" + Date.now();
+    setStore("leave_" + id, JSON.stringify({ id, name, type, date, note, done: false }));
+    const ids = getIds("leave_ids");
+    ids.push(id);
+    saveIds("leave_ids", ids);
+    e.target.reset();
+    document.getElementById("lv-preview").textContent = "사용일을 고르면 알림 예정일(빨간날 제외 직전 영업일)이 바로 표시돼요.";
+    renderAll();
+  });
+
+  document.getElementById("order-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const item = document.getElementById("od-item").value.trim();
+    const vendor = document.getElementById("od-vendor").value.trim();
+    const date = document.getElementById("od-date").value;
+    const note = document.getElementById("od-note").value.trim();
+    if (!item || !date) return;
+    const id = "od" + Date.now();
+    setStore("order_" + id, JSON.stringify({ id, item, vendor, date, note, done: false }));
+    const ids = getIds("order_ids");
+    ids.push(id);
+    saveIds("order_ids", ids);
+    e.target.reset();
+    document.getElementById("od-preview").textContent = "입고일을 고르면 알림 예정일(하루 전, 휴무일이면 직전 영업일)이 바로 표시돼요.";
+    renderAll();
+  });
+
+  document.getElementById("hol-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const ds = document.getElementById("hol-date").value;
+    if (!ds) return;
+    const arr = getCustomHolidays();
+    if (!arr.includes(ds)) {
+      arr.push(ds);
+      setStore("custom_holidays", JSON.stringify(arr));
+    }
+    e.target.reset();
+    renderAll();
+  });
+
+  // Bulk paste parser for vendor order messages
+  const ymInput = document.getElementById("paste-ym");
+  const nowDt = new Date();
+  ymInput.value = `${nowDt.getFullYear()}-${pad(nowDt.getMonth() + 1)}`;
+
+  function makeDateFromDay(ym, dayNum, monthNum) {
+    const [baseY, baseM] = (ym || `${nowDt.getFullYear()}-${pad(nowDt.getMonth() + 1)}`).split("-").map(Number);
+    const y = baseY;
+    const m = monthNum ? Number(monthNum) : baseM;
+    const maxD = new Date(y, m, 0).getDate();
+    const d = Math.min(Math.max(Number(dayNum), 1), maxD);
+    return `${y}-${pad(m)}-${pad(d)}`;
+  }
+
+  function parseBulkOrders(text, ym) {
+    const lines = text.split(/\r?\n/).map(l => l.trim());
+    let vendor = "";
+    let currentDate = "";
+    let isChangeSection = false;
+    let changeFrom = "";
+    const results = [];
+
+    for (const raw of lines) {
+      if (!raw) continue;
+      if (/^박스\s*발주$/i.test(raw)) continue;
+
+      if (/변경/.test(raw) && !/(->|→|=>)/.test(raw)) {
+        isChangeSection = true;
+        currentDate = "";
+        changeFrom = "";
+        continue;
+      }
+
+      const chgMatch = raw.match(/(?:(\d{1,2})\s*[월\/]\s*)?(\d{1,2})\s*일?\s*착?\s*(?:->|→|=>)\s*(?:(\d{1,2})\s*[월\/]\s*)?(\d{1,2})\s*일?\s*착?/);
+      if (chgMatch) {
+        isChangeSection = true;
+        changeFrom = makeDateFromDay(ym, chgMatch[2], chgMatch[1]);
+        currentDate = makeDateFromDay(ym, chgMatch[4], chgMatch[3]);
+        continue;
+      }
+
+      const dateMatch = raw.match(/^(?:(\d{1,2})\s*[월\/]\s*)?(\d{1,2})\s*일\s*착\s*$/);
+      if (dateMatch) {
+        isChangeSection = false;
+        changeFrom = "";
+        currentDate = makeDateFromDay(ym, dateMatch[2], dateMatch[1]);
+        continue;
+      }
+
+      const vendorMatch = raw.match(/^\d+\s*\.\s*([가-힣A-Za-z0-9\s\-_()]+)$/);
+      if (vendorMatch) {
+        const candidate = vendorMatch[1].trim();
+        const looksLikeProduct = /(\d+\s*(매|개|입|박스|팩|세트|장|병|통|ml|ML|L|kg|g)|세제|유연|리필|탈취제)/.test(candidate);
+        if (!looksLikeProduct && candidate.length <= 24) {
+          vendor = candidate;
+          currentDate = "";
+          isChangeSection = false;
+          changeFrom = "";
+          continue;
+        }
+      }
+
+      if (currentDate) {
+        results.push({
+          vendor: vendor || "미지정",
+          date: currentDate,
+          item: raw,
+          isChange: isChangeSection,
+          fromDate: changeFrom
+        });
+      }
+    }
+    return results;
+  }
+
+  let pendingParsed = [];
+  const previewBox = document.getElementById("paste-preview");
+  const saveBulkBtn = document.getElementById("paste-save-btn");
+
+  document.getElementById("paste-parse-btn").addEventListener("click", () => {
+    const text = document.getElementById("paste-box").value;
+    pendingParsed = parseBulkOrders(text, ymInput.value);
+    previewBox.innerHTML = "";
+    if (!pendingParsed.length) {
+      saveBulkBtn.style.display = "none";
+      previewBox.innerHTML = '<div class="preview-note">인식된 입고 항목이 없어요. `17일착` 같은 날짜 줄 아래에 품목이 있는지 확인해 주세요.</div>';
+      return;
+    }
+    saveBulkBtn.style.display = "inline-flex";
+    saveBulkBtn.textContent = `${pendingParsed.length}건 일괄 등록`;
+    pendingParsed.forEach(p => {
+      const notify = prevBusinessDay(p.date);
+      const row = document.createElement("div");
+      row.className = "parsed-row";
+      const chgTag = p.isChange ? `<span class="tag chg">변경 ${fmtKr(p.fromDate)}→${fmtKr(p.date)}</span>` : "";
+      row.innerHTML = `
+        <div class="p-head">
+          <span class="tag vendor"></span>
+          <span class="tag order">${fmtKr(p.date)} 입고</span>
+          ${chgTag}
+          <span style="font-size:11px;color:var(--quiet)">알림 ${fmtKr(notify)} 11:00·15:00</span>
+        </div>
+        <div class="p-item" style="font-weight:600"></div>
+      `;
+      row.querySelector(".tag.vendor").textContent = p.vendor;
+      row.querySelector(".p-item").textContent = p.item;
+      previewBox.appendChild(row);
+    });
+  });
+
+  saveBulkBtn.addEventListener("click", () => {
+    if (!pendingParsed.length) return;
+    const existing = loadList("order_ids", "order_");
+    const ids = getIds("order_ids");
+    const stamp = Date.now();
+    let added = 0;
+    let updated = 0;
+
+    pendingParsed.forEach((p, idx) => {
+      if (p.isChange && p.fromDate) {
+        const keyBase = p.item.replace(/\s+\d[\d,]*\s*(매|개|입|박스|팩|세트|장|병|통).*$/, "").replace(/\s+/g, "").toLowerCase();
+        const match = existing.find(ex => {
+          if (ex.done) return false;
+          if (ex.date !== p.fromDate) return false;
+          const exBase = (ex.item || "").replace(/\s+\d[\d,]*\s*(매|개|입|박스|팩|세트|장|병|통).*$/, "").replace(/\s+/g, "").toLowerCase();
+          return exBase && keyBase && (exBase.includes(keyBase) || keyBase.includes(exBase));
+        });
+        if (match) {
+          const next = Object.assign({}, match, {
+            date: p.date,
+            item: p.item,
+            note: `입고일·수량 변경 (${fmtKr(p.fromDate)}→${fmtKr(p.date)})`
+          });
+          setStore("order_" + match.id, JSON.stringify(next));
+          updated++;
+          return;
+        }
+      }
+      const id = "od" + stamp + "_" + idx;
+      const note = p.isChange && p.fromDate ? `변경 (${fmtKr(p.fromDate)}→${fmtKr(p.date)})` : "";
+      setStore("order_" + id, JSON.stringify({ id, item: p.item, vendor: p.vendor, date: p.date, note, done: false }));
+      ids.push(id);
+      added++;
+    });
+
+    saveIds("order_ids", ids);
+    document.getElementById("paste-box").value = "";
+    pendingParsed = [];
+    saveBulkBtn.style.display = "none";
+    previewBox.innerHTML = `<div class="preview-note">완료! 신규 ${added}건 등록${updated ? ` · 기존 ${updated}건 변경 반영` : ""}했어요.</div>`;
+    renderAll();
+  });
+
+  renderAll();
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
