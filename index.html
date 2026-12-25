@@ -577,6 +577,19 @@ textarea {
   <section class="panel" id="panel-holiday" role="tabpanel" aria-labelledby="tab-holiday">
     <div class="card">
       <div class="sec-head">
+        <h2 class="sec-title">데이터 백업 · 불러오기 (.json)</h2>
+        <span class="sec-note">폰 안에서만 안전 저장</span>
+      </div>
+      <div class="row-2">
+        <button class="btn-primary" type="button" id="btn-export-json">백업 저장</button>
+        <label class="btn-ghost" for="input-import-json" style="display:flex;align-items:center;justify-content:center;cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);font-weight:600">파일 불러오기</label>
+        <input type="file" id="input-import-json" accept="application/json,.json" style="display:none">
+      </div>
+      <div class="preview-note" id="backup-status" style="margin-top:8px">기존 백업 파일(.json)을 불러오면 연차·입고 내역이 바로 반영돼요.</div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
         <h2 class="sec-title">회사 자체 휴무일 추가</h2>
         <span class="sec-note">창립기념일·여름휴가 등</span>
       </div>
@@ -1125,6 +1138,50 @@ textarea {
     saveBulkBtn.style.display = "none";
     previewBox.innerHTML = `<div class="preview-note">완료! 신규 ${added}건 등록${updated ? ` · 기존 ${updated}건 변경 반영` : ""}했어요.</div>`;
     renderAll();
+  });
+
+  // Backup export / import (.json)
+  document.getElementById("btn-export-json").addEventListener("click", () => {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k === "leave_ids" || k === "order_ids" || k === "custom_holidays" || k.startsWith("leave_") || k.startsWith("order_")) {
+        data[k] = localStorage.getItem(k);
+      }
+    }
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `work-tracker-backup-${todayStr()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    document.getElementById("backup-status").textContent = `백업 파일 저장 완료! (${Object.keys(data).length}개 항목)`;
+  });
+
+  document.getElementById("input-import-json").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || "{}"));
+        let count = 0;
+        Object.keys(parsed).forEach(k => {
+          if (k === "leave_ids" || k === "order_ids" || k === "custom_holidays" || k.startsWith("leave_") || k.startsWith("order_")) {
+            const v = parsed[k];
+            localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v));
+            count++;
+          }
+        });
+        renderAll();
+        document.getElementById("backup-status").textContent = `불러오기 완료! (${count}개 항목 반영됨 — 오늘/연차/입고 탭 확인해 보세요)`;
+      } catch (err) {
+        document.getElementById("backup-status").textContent = "파일을 읽지 못했어요. .json 백업 파일인지 확인해 주세요.";
+      }
+      e.target.value = "";
+    };
+    reader.readAsText(file, "utf-8");
   });
 
   renderAll();
